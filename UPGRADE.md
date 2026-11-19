@@ -104,6 +104,9 @@ Agent
    +$firecrawl = new Firecrawl($httpClient, $apiKey, 'https://api.firecrawl.dev', ['markdown', 'html']);
    ```
 
+ * `Execution\ExecutionInterface` has the new methods `inject()` and `getPendingInjections()`. Custom implementations
+   must add them; return `false` from `inject()` and `[]` from `getPendingInjections()` if they don't take any messages.
+
 AI Bundle
 ---------
 
