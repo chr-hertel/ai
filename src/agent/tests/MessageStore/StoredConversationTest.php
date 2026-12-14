@@ -89,9 +89,9 @@ final class StoredConversationTest extends TestCase
     {
         $toolCall = new ToolCall('id1', 'tool1');
 
-        yield 'approval of a requested call' => [$toolCall, new ToolCall('id1', 'tool1', state: ToolCallState::Approved)];
+        yield 'approval of a requested call' => [$toolCall, new ToolCall('id1', 'tool1', [], null, ToolCallState::Approved)];
         yield 'rejection of an approved call' => [$toolCall->suspend()->approve(), $toolCall->suspend()->reject()];
-        yield 'approval of another tool' => [$toolCall->suspend(), new ToolCall('id1', 'tool2', state: ToolCallState::Approved)];
+        yield 'approval of another tool' => [$toolCall->suspend(), new ToolCall('id1', 'tool2', [], null, ToolCallState::Approved)];
     }
 
     #[DataProvider('provideInvalidDecisions')]

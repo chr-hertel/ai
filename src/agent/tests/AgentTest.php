@@ -594,7 +594,7 @@ final class AgentTest extends TestCase
         });
 
         $store = new InMemoryMessageStore();
-        $agent = new Agent($platform, 'gpt-4', toolbox: $toolbox, eventDispatcher: $this->suspending('tool2'), messageStore: $store);
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, null, 50, false, $this->suspending('tool2'), new ToolResultConverter(), $store);
 
         $execution = $agent->call(new MessageBag(Message::ofUser('List the files, then delete notes.txt')));
         $execution->getResult();
@@ -634,7 +634,7 @@ final class AgentTest extends TestCase
             return array_shift($results);
         });
 
-        $agent = new Agent($platform, 'gpt-4', toolbox: $toolbox, eventDispatcher: $this->suspending('tool2'), messageStore: new InMemoryMessageStore());
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, null, 50, false, $this->suspending('tool2'), new ToolResultConverter(), new InMemoryMessageStore());
 
         $execution = $agent->call(new MessageBag(Message::ofUser('List the files, then delete notes.txt')));
         $execution->getResult();
@@ -653,12 +653,12 @@ final class AgentTest extends TestCase
         $store = new InMemoryMessageStore();
         $store->save($conversation);
 
-        $agent = new Agent(MockPlatformFactory::createPlatform('Okay'), 'gpt-4', messageStore: $store);
+        $agent = new Agent(MockPlatformFactory::createPlatform('Okay'), 'gpt-4', [], [], 'agent', null, null, 50, false, null, new ToolResultConverter(), $store);
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The tool call "tool1" with id "id1" can only be approved or rejected while it is suspended.');
 
-        $agent->call($conversation->withToolCall(new ToolCall('id1', 'tool1', state: ToolCallState::Approved)))->getResult();
+        $agent->call($conversation->withToolCall(new ToolCall('id1', 'tool1', [], null, ToolCallState::Approved)))->getResult();
     }
 
     public function testAbandonedToolCallsAreAnsweredBeforeTheNextMessage()

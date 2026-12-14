@@ -73,7 +73,7 @@ final class ConflictDetectorTest extends TestCase
         yield 'approval undone' => [$toolCall->suspend()->approve(), $toolCall->suspend()];
         yield 'suspension undone' => [$toolCall->suspend(), $toolCall];
         yield 'rejection undone' => [$toolCall->reject(), $toolCall];
-        yield 'requested call approved' => [$toolCall, new ToolCall('id1', 'tool1', state: ToolCallState::Approved)];
+        yield 'requested call approved' => [$toolCall, new ToolCall('id1', 'tool1', [], null, ToolCallState::Approved)];
         yield 'requested call rejected' => [$toolCall, $toolCall->reject()];
     }
 
