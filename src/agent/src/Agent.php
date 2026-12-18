@@ -72,6 +72,7 @@ final class Agent implements AgentInterface
             $includeSources,
             $eventDispatcher,
             $toolResultConverter,
+            $name,
         );
     }
 

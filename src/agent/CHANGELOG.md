@@ -5,6 +5,7 @@ CHANGELOG
 ---
 
  * Add `Toolbox\Event\ToolCallsRequested`, dispatched before the tool calls of a model round are executed, whose listeners can suspend or reject tool calls; a suspended call ends the execution waiting for input
+ * Add `Toolbox\EventListener\SuspendToolCallsListener` suspending the calls of the given tools, or of every tool that is not read-only, and `ToolCallsRequested::getAgentName()`
  * Execute the approved and answer the rejected tool calls a conversation ends with before invoking the model, taking a decision over from a given conversation only for a call that is suspended in the stored one
  * Make `MessageStore\ConflictDetector` cover the state of the tool calls: changing a stored tool call other than by approving or rejecting a suspended one conflicts, and the version changes with the states
  * [BC BREAK] Answer the tool calls a conversation left unanswered before a later message, instead of sending them to the platform unanswered

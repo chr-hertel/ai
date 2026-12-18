@@ -68,6 +68,7 @@ final class Runner
         private readonly bool $includeSources = false,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
         private readonly ToolResultConverter $resultConverter = new ToolResultConverter(),
+        private readonly ?string $agentName = null,
     ) {
     }
 
@@ -142,7 +143,7 @@ final class Runner
             $toolCalls = array_values($toolCallResult->getContent());
             $this->denyRestrictedToolCalls($toolCalls, $allowedTools);
 
-            $requested = new ToolCallsRequested($toolCalls, $this->definitions(), $messages);
+            $requested = new ToolCallsRequested($toolCalls, $this->definitions(), $messages, $this->agentName);
             $this->eventDispatcher?->dispatch($requested);
             $toolCalls = $requested->getToolCalls();
 

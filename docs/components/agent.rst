@@ -1087,6 +1087,16 @@ executes the requested calls, and its listeners can change their state:
         }
     });
 
+The :class:`Symfony\\AI\\Agent\\Toolbox\\EventListener\\SuspendToolCallsListener` implements this policy: it suspends
+the calls of the given tools, or of every tool that is not read-only. With an agent name it leaves the rounds of
+other agents alone, which ``ToolCallsRequested::getAgentName()`` tells apart::
+
+    use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
+
+    $eventDispatcher->addListener(ToolCallsRequested::class, new SuspendToolCallsListener(['delete_file'], 'assistant'));
+
+In the AI Bundle, the ``require_approval`` option of an agent registers this listener for the agent.
+
     $execution = $agent->call($messages);
     $execution->getResult();
 
@@ -1113,6 +1123,9 @@ Calls that are still suspended keep the execution waiting without invoking the m
 with a new message instead answers the undecided calls, so the conversation stays valid for the platforms. The rounds
 of the suspended execution count towards ``maxToolCalls``, which limits the tool calling rounds since the last user
 message.
+
+The :class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolCallsExecuted` event is not dispatched for a round that suspended tool
+calls, nor for the approved and rejected calls the next call of the agent answers.
 
 An approved call runs through the toolbox like any other call, so its events, argument validation and authorization
 still apply: approving lifts the suspension, not the authorization.

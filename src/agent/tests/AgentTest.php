@@ -616,6 +616,29 @@ final class AgentTest extends TestCase
         $this->assertSame('tool2 done', $stored[3]->asText());
     }
 
+    public function testToolCallsRequestedCarriesTheNameOfTheAgent()
+    {
+        $toolCall = new ToolCall('id1', 'tool1');
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturn(new ToolResult($toolCall, 'Done'));
+
+        $agentNames = [];
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event) use (&$agentNames): void {
+            $agentNames[] = $event->getAgentName();
+        });
+
+        $results = [new ToolCallResult([$toolCall]), new TextResult('Done')];
+        $platform = MockPlatformFactory::createPlatform(static function () use (&$results): ResultInterface {
+            return array_shift($results);
+        });
+
+        (new Agent($platform, 'gpt-4', [], [], 'assistant', $toolbox, null, 50, false, $eventDispatcher))->call('Hello')->getResult();
+
+        $this->assertSame(['assistant'], $agentNames);
+    }
+
     public function testReplayedApprovalDoesNotExecuteTheToolCallAgain()
     {
         $toolbox = $this->createMock(ToolboxInterface::class);

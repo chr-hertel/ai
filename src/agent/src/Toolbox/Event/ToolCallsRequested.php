@@ -37,11 +37,13 @@ final class ToolCallsRequested
      * @param list<ToolCall>      $toolCalls
      * @param array<string, Tool> $definitions the registered tools, keyed by name
      * @param MessageBag          $messages    the conversation the model answered with the tool calls
+     * @param string|null         $agentName   the name of the agent running the round
      */
     public function __construct(
         array $toolCalls,
         private readonly array $definitions,
         private readonly MessageBag $messages,
+        private readonly ?string $agentName = null,
     ) {
         $this->toolCalls = $toolCalls;
     }
@@ -65,6 +67,11 @@ final class ToolCallsRequested
     public function getMessages(): MessageBag
     {
         return $this->messages;
+    }
+
+    public function getAgentName(): ?string
+    {
+        return $this->agentName;
     }
 
     /**

@@ -69,4 +69,10 @@ final class ToolCallsRequestedTest extends TestCase
 
         $event->suspend(new ToolCall('id2', 'tool2'));
     }
+
+    public function testAgentNameIsKept()
+    {
+        $this->assertNull((new ToolCallsRequested([], [], new MessageBag()))->getAgentName());
+        $this->assertSame('assistant', (new ToolCallsRequested([], [], new MessageBag(), 'assistant'))->getAgentName());
+    }
 }
