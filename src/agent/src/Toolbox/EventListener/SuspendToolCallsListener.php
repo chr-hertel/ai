@@ -43,9 +43,18 @@ final class SuspendToolCallsListener
                 ? true !== $event->getDefinition($toolCall)?->isReadOnly()
                 : \in_array($toolCall->getName(), $this->toolNames, true);
 
-            if ($needsApproval) {
-                $event->suspend($toolCall, $this->reason);
+            if (!$needsApproval) {
+                continue;
             }
+
+            // a call without id cannot be approved later, so it fails closed
+            if ('' === $toolCall->getId()) {
+                $event->reject($toolCall, 'The tool call needs approval, but has no id to approve it by.');
+
+                continue;
+            }
+
+            $event->suspend($toolCall, $this->reason);
         }
     }
 }

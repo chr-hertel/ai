@@ -95,8 +95,17 @@ final class ToolCallsRequested
      */
     private function transition(ToolCall $toolCall, \Closure $transition): void
     {
+        // matched by identity first, since providers like Gemini before 3.0 leave the ids empty
         foreach ($this->toolCalls as $i => $current) {
-            if ($current->getId() === $toolCall->getId()) {
+            if ($current === $toolCall) {
+                $this->toolCalls[$i] = $transition($current);
+
+                return;
+            }
+        }
+
+        foreach ($this->toolCalls as $i => $current) {
+            if ('' !== $toolCall->getId() && $current->getId() === $toolCall->getId()) {
                 $this->toolCalls[$i] = $transition($current);
 
                 return;

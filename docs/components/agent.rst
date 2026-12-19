@@ -1124,8 +1124,13 @@ with a new message instead answers the undecided calls, so the conversation stay
 of the suspended execution count towards ``maxToolCalls``, which limits the tool calling rounds since the last user
 message.
 
-The :class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolCallsExecuted` event is not dispatched for a round that suspended tool
-calls, nor for the approved and rejected calls the next call of the agent answers.
+The :class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolCallsExecuted` event is dispatched for every round, including the
+round that suspended tool calls and the round answering the approved and rejected ones. ``getPendingToolCalls()`` lists
+the calls that stay suspended, and while there are any, ``setResult()`` throws, since the execution has to wait for them.
+
+A call without an id, which some providers like Gemini before 3.0 send, cannot be suspended, since it could not be
+approved by its id later. ``SuspendToolCallsListener`` rejects such a call instead. An agent running as a
+:class:`Symfony\\AI\\Agent\\Toolbox\\Tool\\Subagent` cannot wait for approvals either: a suspension fails its tool call.
 
 An approved call runs through the toolbox like any other call, so its events, argument validation and authorization
 still apply: approving lifts the suspension, not the authorization.

@@ -35,12 +35,17 @@ final class ToolCall implements ContentInterface
     /**
      * A copy of this requested tool call, held back until it gets approved or rejected.
      *
-     * @throws LogicException if the tool call is not requested
+     * @throws LogicException if the tool call is not requested, or has no id to approve or reject it by
      */
     public function suspend(?string $reason = null): self
     {
         if (ToolCallState::Requested !== $this->state) {
             throw new LogicException(\sprintf('Only a requested tool call can be suspended, the tool call "%s" with id "%s" is "%s".', $this->name, $this->id, $this->state->value));
+        }
+
+        // some providers, like Gemini before 3.0, leave the id empty, which would mix up parallel calls on resume
+        if ('' === $this->id) {
+            throw new LogicException(\sprintf('The call of tool "%s" has no id, so it cannot be suspended.', $this->name));
         }
 
         return new self($this->id, $this->name, $this->arguments, $this->signature, ToolCallState::Suspended, $reason);

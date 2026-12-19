@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Tests\Toolbox\Event;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Platform\Exception\LogicException;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
@@ -74,5 +75,28 @@ final class ToolCallsRequestedTest extends TestCase
     {
         $this->assertNull((new ToolCallsRequested([], [], new MessageBag()))->getAgentName());
         $this->assertSame('assistant', (new ToolCallsRequested([], [], new MessageBag(), 'assistant'))->getAgentName());
+    }
+
+    public function testToolCallsWithoutIdAreToldApartByIdentity()
+    {
+        $first = new ToolCall('', 'tool1');
+        $second = new ToolCall('', 'tool2');
+        $event = new ToolCallsRequested([$first, $second], [], new MessageBag());
+
+        $event->reject($second, 'Not allowed.');
+
+        $this->assertSame(ToolCallState::Requested, $event->getToolCalls()[0]->getState());
+        $this->assertSame(ToolCallState::Rejected, $event->getToolCalls()[1]->getState());
+    }
+
+    public function testToolCallWithoutIdCannotBeSuspended()
+    {
+        $toolCall = new ToolCall('', 'tool1');
+        $event = new ToolCallsRequested([$toolCall], [], new MessageBag());
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The call of tool "tool1" has no id, so it cannot be suspended.');
+
+        $event->suspend($toolCall);
     }
 }

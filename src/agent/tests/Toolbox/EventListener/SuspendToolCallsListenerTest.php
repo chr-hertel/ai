@@ -64,6 +64,16 @@ final class SuspendToolCallsListenerTest extends TestCase
         $this->assertSame(ToolCallState::Suspended, $this->states($own)['delete_file']);
     }
 
+    public function testCallWithoutIdIsRejectedInsteadOfSuspended()
+    {
+        $event = new ToolCallsRequested([new ToolCall('', 'delete_file')], [], new MessageBag());
+
+        (new SuspendToolCallsListener())($event);
+
+        $this->assertSame(ToolCallState::Rejected, $event->getToolCalls()[0]->getState());
+        $this->assertSame('The tool call needs approval, but has no id to approve it by.', $event->getToolCalls()[0]->getReason());
+    }
+
     private function event(?string $agentName = null): ToolCallsRequested
     {
         $readOnly = new Tool(new ExecutionReference('Files', 'read'), 'read_file', 'Reads a file', null, [], new ToolEffectHints(true));

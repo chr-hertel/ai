@@ -1219,20 +1219,43 @@ final class RunnerTest extends TestCase
         $this->assertSame('Done again', $result->getContent());
     }
 
-    public function testToolCallsExecutedIsNotDispatchedForASuspendedRound()
+    public function testToolCallsExecutedOfASuspendedRoundCarriesItsPendingToolCalls()
+    {
+        $executed = new ToolCall('id1', 'tool1');
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturn(new ToolResult($executed, 'Done'));
+
+        $eventDispatcher = $this->suspending('tool2');
+        $events = [];
+        $eventDispatcher->addListener(ToolCallsExecuted::class, static function (ToolCallsExecuted $event) use (&$events): void {
+            $events[] = $event;
+        });
+
+        $platform = $this->platform(new ToolCallResult([$executed, new ToolCall('id2', 'tool2')]));
+        $this->drive($this->createRunner($platform, $toolbox, eventDispatcher: $eventDispatcher), new MessageBag(Message::ofUser('Hello')));
+
+        $this->assertCount(1, $events);
+        $this->assertCount(1, $events[0]->getToolResults());
+        $this->assertSame('id1', $events[0]->getToolResults()[0]->getToolCall()->getId());
+        $this->assertEquals([(new ToolCall('id2', 'tool2'))->suspend()], $events[0]->getPendingToolCalls());
+    }
+
+    public function testToolCallsExecutedCanAnswerTheResumedRoundInsteadOfTheModel()
     {
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Deleted'));
 
-        $eventDispatcher = $this->suspending('tool1');
-        $dispatched = 0;
-        $eventDispatcher->addListener(ToolCallsExecuted::class, static function () use (&$dispatched): void {
-            ++$dispatched;
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ToolCallsExecuted::class, static function (ToolCallsExecuted $event): void {
+            $event->setResult(new TextResult('Deleted, no need to ask the model.'));
         });
 
-        $this->drive($this->createRunner($this->platform(new ToolCallResult([new ToolCall('id1', 'tool1')])), $toolbox, eventDispatcher: $eventDispatcher), new MessageBag(Message::ofUser('Hello')));
+        // without a configured result, invoking the model would fail
+        $result = $this->drive($this->createRunner($this->platform(), $toolbox, eventDispatcher: $eventDispatcher), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->approve()));
 
-        $this->assertSame(0, $dispatched);
+        $this->assertSame('Deleted, no need to ask the model.', $result->getContent());
     }
 
     public function testApprovedToolCallIsExecutedWhileAnotherOneStaysSuspended()

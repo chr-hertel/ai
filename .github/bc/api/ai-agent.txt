@@ -279,7 +279,8 @@ Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getDefinition(): public functi
 Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getResult(): public function getResult(): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getTool(): public function getTool(): object
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted: final class
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::__construct(): public function __construct(array $toolResults)
+Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::__construct(): public function __construct(array $toolResults, array $pendingToolCalls = [])
+Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getPendingToolCalls(): public function getPendingToolCalls(): array
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getToolResults(): public function getToolResults(): array
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::hasResult(): public function hasResult(): bool

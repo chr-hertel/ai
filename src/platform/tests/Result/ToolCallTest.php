@@ -131,4 +131,12 @@ final class ToolCallTest extends TestCase
         $this->assertSame('The tool call was rejected.', $toolCall->reject()->getDefaultAnswer());
         $this->assertSame('Not allowed.', $toolCall->reject('Not allowed.')->getDefaultAnswer());
     }
+
+    public function testToolCallWithoutIdCannotBeSuspended()
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The call of tool "name" has no id, so it cannot be suspended.');
+
+        (new ToolCall('', 'name'))->suspend();
+    }
 }

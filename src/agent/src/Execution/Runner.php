@@ -89,16 +89,17 @@ final class Runner
         $iterations = $this->toolRoundsOfTurn($messages);
         $round = new ToolCallRound($this->toolExecutor, $this->resultConverter);
         $suspended = false;
-        $result = null;
         $assistantMessage = null;
 
-        [$messages, $sources, $suspendedToolCalls] = yield from $this->resume($round, $messages, $allowedTools, $sources, $onToolRound);
+        // a listener can answer the resumed round, like any other round, instead of invoking the model again
+        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($round, $messages, $allowedTools, $sources, $onToolRound);
+        $answered = null !== $result;
         if ([] !== $suspendedToolCalls) {
             $result = yield from $this->suspend($suspendedToolCalls);
             $suspended = true;
         }
 
-        while (!$suspended) {
+        while (!$suspended && !$answered) {
             $deferredResult = $this->platform->invoke($model, $messages, $options);
             $cancellation?->activate($deferredResult->getRawResult());
 
@@ -155,15 +156,15 @@ final class Runner
             }
 
             $suspendedToolCalls = ToolCallRound::inState($toolCalls, ToolCallState::Suspended);
+            $event = new ToolCallsExecuted($toolResults, $suspendedToolCalls);
+            $this->eventDispatcher?->dispatch($event);
+
             if ([] !== $suspendedToolCalls) {
                 $result = yield from $this->suspend($suspendedToolCalls);
                 $suspended = true;
 
                 break;
             }
-
-            $event = new ToolCallsExecuted($toolResults);
-            $this->eventDispatcher?->dispatch($event);
 
             if ($event->hasResult()) {
                 $result = $event->getResult();
@@ -205,23 +206,29 @@ final class Runner
      * @param list<string>|null                 $allowedTools
      * @param (\Closure(MessageBag): void)|null $onToolRound
      *
-     * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>}> with the tool calls that stay suspended
+     * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>, ResultInterface|null}> with the tool calls that stay suspended and the result a listener set
      */
     private function resume(ToolCallRound $round, MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound): \Generator
     {
         $pending = $messages->getPendingToolCalls();
         $decided = ToolCallRound::inState($pending, ToolCallState::Approved, ToolCallState::Rejected);
+        $suspended = ToolCallRound::inState($pending, ToolCallState::Suspended);
 
-        if ([] !== $decided) {
-            $this->denyRestrictedToolCalls(ToolCallRound::inState($decided, ToolCallState::Approved), $allowedTools);
-            [$messages, $sources] = yield from $round->run($messages, $sources, $decided);
-
-            if (null !== $onToolRound) {
-                $onToolRound($messages);
-            }
+        if ([] === $decided) {
+            return [$messages, $sources, $suspended, null];
         }
 
-        return [$messages, $sources, ToolCallRound::inState($pending, ToolCallState::Suspended)];
+        $this->denyRestrictedToolCalls(ToolCallRound::inState($decided, ToolCallState::Approved), $allowedTools);
+        [$messages, $sources, $toolResults] = yield from $round->run($messages, $sources, $decided);
+
+        if (null !== $onToolRound) {
+            $onToolRound($messages);
+        }
+
+        $event = new ToolCallsExecuted($toolResults, $suspended);
+        $this->eventDispatcher?->dispatch($event);
+
+        return [$messages, $sources, $suspended, $event->hasResult() ? $event->getResult() : null];
     }
 
     /**
