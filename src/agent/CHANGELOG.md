@@ -8,6 +8,9 @@ CHANGELOG
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on
  * [BC BREAK] Accept a `Symfony\AI\Platform\Model` instance as model of `Agent`, `Input`, `Output` and as `model` option of `ModelOverrideInputProcessor`, widening the return type of their `getModel()` methods to `string|Model`
+ * [BC BREAK] Add `ExecutionInterface::inject()` and `ExecutionInterface::getPendingInjections()`, handing messages given while an execution runs to the model at the next round boundary, reported as `Progress::STAGE_INJECTION`
+ * Stop the tool loop when the execution was canceled while its tools ran, before requesting the model again
+ * Run `FiberToolExecutor` tool calls as concurrent callbacks of the Revolt event loop when the agent runs inside one, and let `SuspendableTrait::suspend()` yield through the loop there
  * Add an optional reason to `ExecutionInterface::cancel()` and `Exception\CancellationException` carrying it, thrown by `getResult()` of a canceled execution
  * Add optional `Toolbox\AmpToolExecutor` to run tool calls concurrently with Amp and Revolt
  * [BC BREAK] Replace `Toolbox\MapToolArgumentsDescriber` with `Toolbox\MapToolArgumentsSchemaFactory`, a decorator of `Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface`; `ReflectionToolFactory` and `MemoryToolFactory` accept any `ParametersSchemaFactoryInterface`
